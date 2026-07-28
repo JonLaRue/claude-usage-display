@@ -317,6 +317,18 @@ The code is MIT (see `LICENSE`). Three things in the tree are not mine to relice
   two Arduino-core-3.x-incompatible unused SPI bus files removed. Third-party; its own
   licence applies.
 
+## Need a Claude subscription?
+
+This gadget has nothing to show without one — the numbers come from Claude Code's
+own status line, so a paid plan is the prerequisite rather than a nice-to-have.
+
+If you're signing up anyway, my referral link gets us both a bonus:
+**https://claude.ai/referral/yjT-Eq3GCw**
+
+That's a referral link, stated plainly so you can decide what to do with it. Plain
+[claude.ai](https://claude.ai) works exactly as well and nothing in this repo behaves
+differently either way.
+
 ## Related
 
 - **[waveshare-amoled-co5300-fix](https://github.com/JonLaRue/waveshare-amoled-co5300-fix)**
