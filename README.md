@@ -3,7 +3,9 @@
 A little desk gadget that shows live Claude Code usage limits — the same numbers as
 the `/usage` command — on a 368×448 AMOLED board sitting next to your Mac.
 
-<!-- TODO: photo of the finished gadget on the desk -->
+<p align="center">
+  <img src="images/desk-display.jpg" alt="The finished gadget on a desk, showing 21% current and 36% weekly usage" width="380">
+</p>
 
 Two parts:
 
@@ -63,16 +65,39 @@ tapped. The same blob carries the current model, reasoning effort and working
 directory, which is where the session view gets its numbers:
 
 ```
-Claude Code ──stdin JSON──▶ ~/.claude/statusline.sh
-                                              │ snapshot, throttled to 10s
-                                              ▼
-                                    ~/.claude/usage-snapshot.json
-                                              │ read on demand, cached 5s
-                                              ▼
-                              usage_server.py  (launchd, port 8787)
-                                              │ HTTP GET /usage, every 20s
-                                              ▼
-                                    ESP32-S3 ──▶ AMOLED dashboard
+                        Claude Code
+                             │
+                             │  hands the status line a JSON blob on
+                             │  stdin, once per render
+                             ▼
+                   ~/.claude/statusline.sh
+                             │
+                             │  the appended hook snapshots the
+                             │  interesting fields, max once per 10s
+                             ▼
+                ~/.claude/usage-snapshot.json
+                             │
+                             │  read on demand, cached 5s
+                             ▼
+              usage_server.py  (launchd, :8787)
+                             │
+                             │  GET /usage over WiFi, every 20s
+                             ▼
+                  ╭───────────────────────╮
+                  │ ▗▄▄▄▖                 │
+                  │ ▐▘ ▘▌         2:37pm  │
+                  ├───────────────────────┤
+                  │ 21%        ( Current )│
+                  │ ████░░░░░░░░░░░░░░░░  │
+                  │ Resets 7:10pm         │
+                  ├───────────────────────┤
+                  │ 36%        ( Weekly  )│
+                  │ ███████░░░░░░░░░░░░░  │
+                  │ Resets Jul 29, 7pm    │
+                  ├───────────────────────┤
+                  │     * Frolicking...   │
+                  ╰───────────────────────╯
+                   ESP32-S3 · 368×448 AMOLED
 ```
 
 The blob carries `rate_limits`, `model.display_name`, `effort.level` and
