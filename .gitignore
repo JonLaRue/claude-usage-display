@@ -1,0 +1,12 @@
+# Secrets — real WiFi credentials live here, never committed
+firmware/include/config.h
+
+# PlatformIO build artifacts
+firmware/.pio/
+firmware/.vscode/
+
+# Firmware dumps (e.g. a factory backup taken before flashing)
+*.bin
+
+# macOS
+.DS_Store

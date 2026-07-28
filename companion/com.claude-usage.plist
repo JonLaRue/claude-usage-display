@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- __REPO__ is a placeholder: substitute the absolute path to your clone
+     before installing. See the README — the one-liner is
+
+       sed "s|__REPO__|$(pwd)|" companion/com.claude-usage.plist \
+         > ~/Library/LaunchAgents/com.claude-usage.plist
+
+     An unsubstituted placeholder fails loudly in the log rather than serving
+     nothing quietly, which is deliberate. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.claude-usage</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>__REPO__/companion/usage_server.py</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/tmp/claude-usage-companion.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/claude-usage-companion.log</string>
+</dict>
+</plist>
