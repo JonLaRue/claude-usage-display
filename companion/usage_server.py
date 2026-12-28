@@ -5,8 +5,8 @@ Data flow: Claude Code invokes ~/.claude/statusline.sh while it runs and passes
 a JSON blob on stdin — `rate_limits` (5-hour + weekly used_percentage and
 resets_at), plus the current model, reasoning effort and working directory. A
 small hook in that script snapshots those to ~/.claude/usage-snapshot.json,
-along with the context size the status line already computed from the
-transcript. This server reads the snapshot and answers GET /usage on the LAN.
+along with how full the context window is. This server reads the snapshot and
+answers GET /usage on the LAN.
 
 Stdlib only. Never crashes the request loop: on any error it serves the
 last-known-good payload (or zeros) with "stale": true.
@@ -28,8 +28,7 @@ CACHE_SEC = 5           # re-read snapshot / re-scan projects at most this often
                         # cache is never the thing a poll waits on.
 ACTIVE_WINDOW_SEC = 120  # a JSONL touched within this window means "working"
 STALE_AFTER_SEC = 30 * 60
-CTX_LIMIT = 200_000     # context window the percentage is measured against;
-                        # matches the CTX_LIMIT in ~/.claude/statusline.sh
+LEGACY_CTX_LIMIT = 200_000  # only for snapshots with no ctx_pct; see _ctx_pct()
 
 _cache = {"at": 0.0, "payload": None}
 
@@ -128,6 +127,24 @@ def _window(rate_limits, name, now):
     return round(pct), resets_in_min, resets_str
 
 
+def _ctx_pct(snap, ctx_tokens):
+    """Context fullness, 0-100, as Claude Code itself reports it.
+
+    Window sizes differ by model, so the percentage comes from the snapshot
+    rather than being derived from the token count here. It is null until a
+    session's first response and just after /compact. A snapshot written by an
+    older copy of statusline-hook.sh has no ctx_pct key at all; those get the
+    old fixed-window estimate.
+    """
+    if "ctx_pct" not in snap:
+        pct = ctx_tokens * 100 / LEGACY_CTX_LIMIT
+    else:
+        pct = snap["ctx_pct"]
+        if not isinstance(pct, (int, float)):
+            return 0
+    return max(0, min(100, round(pct)))
+
+
 def build_payload():
     now = time.time()
     payload = {
@@ -165,7 +182,7 @@ def build_payload():
             effort=str(snap.get("effort") or ""),
             dir=_short_dir(snap.get("cwd")),
             ctx_tokens=ctx_tokens,
-            ctx_pct=min(100, round(ctx_tokens * 100 / CTX_LIMIT)),
+            ctx_pct=_ctx_pct(snap, ctx_tokens),
             session_pct=s_pct,
             session_resets_in_min=s_min,
             session_resets_str=s_str,

@@ -167,11 +167,6 @@ static lv_color_t pct_color(int pct) {
   return THEME_GREEN;
 }
 
-/* Context window the companion measures ctx_pct against — display only, so the
- * caption can read "106k of 200k". Keep in step with CTX_LIMIT in
- * companion/usage_server.py. */
-#define CTX_LIMIT_K 200
-
 /* Reasoning effort arrives as the raw level string the status line reports.
  * There are five, so the bar reads them as fifths; an empty string means the
  * model has no effort setting, which is a different thing from "low". */
@@ -567,8 +562,9 @@ static void refresh_views() {
         lv_label_set_text_fmt(ctx_panel.pct_label, "%d%%", d.ctx_pct);
         lv_bar_set_value(ctx_panel.bar, d.ctx_pct, LV_ANIM_ON);
         lv_obj_set_style_bg_color(ctx_panel.bar, pct_color(d.ctx_pct), LV_PART_INDICATOR);
-        lv_label_set_text_fmt(ctx_panel.caption, "%dk of %dk", d.ctx_tokens / 1000,
-                              CTX_LIMIT_K);
+        /* No "of 200k": the window size varies by model, and the percentage
+         * above already says how full it is. */
+        lv_label_set_text_fmt(ctx_panel.caption, "%dk", d.ctx_tokens / 1000);
 
         lv_label_set_text(lbl_dir, d.dir);
       }

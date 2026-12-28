@@ -100,16 +100,16 @@ directory, which is where the session view gets its numbers:
                    ESP32-S3 · 368×448 AMOLED
 ```
 
-The blob carries `rate_limits`, `model.display_name`, `effort.level` and
-`workspace.current_dir`. Context fullness is not in it — the status line derives
-that by summing the last `message.usage` in the transcript, and the hook reuses
-the number rather than paying for that pass twice per render.
+The blob carries `rate_limits`, `model.display_name`, `effort.level`,
+`workspace.current_dir` and `context_window`. The context percentage is Claude Code's
+own figure, so it is right for any window size.
 
 Consequences worth knowing up front:
 
 - **The numbers only update while Claude Code is running.** No sessions today means
-  a snapshot that ages; past 30 minutes the payload is flagged `stale`. The status
-  line only re-renders on activity, so an idle window writes nothing at all.
+  a snapshot that ages; past 30 minutes the payload is flagged `stale`. The hook
+  only writes for a session that has done something since its last write, so an idle
+  window writes nothing, even with `statusLine.refreshInterval` set.
 - **With several windows open, the board shows whichever one worked last.** They
   all write the same snapshot file, last writer wins, and it carries no session id
   to tell them apart. So the session view tracks the most recently *active* window,

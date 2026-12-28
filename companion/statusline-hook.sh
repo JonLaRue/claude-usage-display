@@ -3,31 +3,35 @@
 # blob on stdin; snapshot the parts the desk display shows, throttled to once
 # every 10s, for usage_server.py to serve.
 #
-# Everything except the context size is re-read from "$input" here rather than
-# borrowed from the status line above, so this block keeps working if that code
-# is rewritten. Context is the exception: the status line has already walked the
-# whole transcript with `jq -s` to compute CTX_TOKENS, that is by far the most
-# expensive thing it does, and doing it a second time per render would be felt.
+# Needs only "$input" (that blob) from the status line above, so this block
+# keeps working if that code is rewritten.
+#
+# Only a session that has done something since its own last snapshot may write.
+# With statusLine.refreshInterval set, idle sessions run this too, and would
+# otherwise overwrite the active session's numbers with old ones under a fresh
+# ts, which also defeats the server's stale check.
 SNAP="$HOME/.claude/usage-snapshot.json"
 if [ -z "$(find "$SNAP" -newermt '-10 seconds' 2>/dev/null)" ]; then
-  # Guard the borrowed variable: it feeds --argjson, which rejects an empty or
-  # non-numeric value outright.
-  CTX_SNAP=${CTX_TOKENS:-0}
-  case "$CTX_SNAP" in '' | *[!0-9]*) CTX_SNAP=0 ;; esac
-
-  # `select` drops the write entirely when rate_limits is absent, so a blob
-  # without it cannot blank out a good snapshot.
-  SNAP_JSON=$(echo "$input" | jq -c \
-    --argjson ts "$(date +%s)" \
-    --argjson ctx "$CTX_SNAP" '
+  # Three lines: session id, activity key, snapshot. `select` yields nothing when
+  # rate_limits is absent, so a blob without it cannot blank out a good snapshot.
+  SNAP_OUT=$(printf '%s' "$input" | jq -r --argjson ts "$(date +%s)" '
       select(.rate_limits != null)
       | {ts: $ts,
          rate_limits: .rate_limits,
          model: (.model.display_name // ""),
          effort: (.effort.level // ""),
          cwd: (.workspace.current_dir // .cwd // ""),
-         ctx_tokens: $ctx}' 2>/dev/null)
-  if [ -n "$SNAP_JSON" ]; then
-    printf '%s\n' "$SNAP_JSON" > "$SNAP.tmp" && mv "$SNAP.tmp" "$SNAP"
+         ctx_pct: .context_window.used_percentage,
+         ctx_tokens: (.context_window.total_input_tokens // 0)} as $snap
+      | (.session_id // "none" | gsub("[^A-Za-z0-9-]"; "")),
+        ([.cost.total_api_duration_ms, $snap.model, $snap.effort, $snap.cwd] | tojson),
+        ($snap | tojson)' 2>/dev/null)
+  { read -r SNAP_ID; read -r SNAP_KEY; read -r SNAP_JSON; } <<SNAP_END
+$SNAP_OUT
+SNAP_END
+  SNAP_SEEN="${TMPDIR:-/tmp}/claude-usage-seen-${SNAP_ID}"
+  if [ -n "$SNAP_JSON" ] && [ "$(cat "$SNAP_SEEN" 2>/dev/null)" != "$SNAP_KEY" ]; then
+    printf '%s\n' "$SNAP_JSON" > "$SNAP.tmp" && mv "$SNAP.tmp" "$SNAP" &&
+      printf '%s\n' "$SNAP_KEY" > "$SNAP_SEEN"
   fi
 fi
